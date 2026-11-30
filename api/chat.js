@@ -2,26 +2,20 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "POST method required"
-    });
+    return res.status(405).json({ error: "POST required" });
   }
 
   const apiKey = process.env.MH24ADMIN;
 
   if (!apiKey) {
-    return res.status(500).json({
-      error: "API_KEY_MISSING"
-    });
+    return res.status(500).json({ error: "API_KEY_MISSING" });
   }
 
   try {
     const { message, history = [] } = req.body || {};
 
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({
-        error: "MESSAGE_REQUIRED"
-      });
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({ error: "MESSAGE_REQUIRED" });
     }
 
     const safeHistory = Array.isArray(history)
@@ -41,7 +35,7 @@ export default async function handler(req, res) {
       parts: [{ text: message.trim().slice(0, 2000) }]
     });
 
-    const googleResponse = await fetch(
+    const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
@@ -52,23 +46,27 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text: "You are MH24 Smart Buddy, a helpful Marathi and English assistant for MH24 Basket grocery delivery customers. Give short, friendly and useful answers. Do not claim to place orders or access customer accounts."
+              text: "You are MH24 Smart Buddy, a friendly assistant for MH24 Basket grocery delivery customers. Reply in the language used by the customer. Give short, helpful answers. Never claim to place orders or access customer accounts."
             }]
           },
-          contents
+          contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 500
+          }
         })
       }
     );
 
-    const data = await googleResponse.json();
+    const data = await response.json();
 
-    if (!googleResponse.ok) {
-      console.error("Gemini API error:", googleResponse.status, data.error?.message);
+    if (!response.ok) {
+      console.error("Gemini error:", response.status, data.error?.message);
 
       return res.status(502).json({
-        error: "GEMINI_API_ERROR",
-        status: googleResponse.status,
-        details: data.error?.message || "Unknown Gemini API error"
+        error: "GEMINI_ERROR",
+        status: response.status,
+        details: data.error?.message || "Unknown error"
       });
     }
 
@@ -78,17 +76,13 @@ export default async function handler(req, res) {
       .trim();
 
     if (!reply) {
-      return res.status(502).json({
-        error: "EMPTY_AI_RESPONSE"
-      });
+      return res.status(502).json({ error: "EMPTY_RESPONSE" });
     }
 
-    return res.status(200).json({
-      reply
-    });
+    return res.status(200).json({ reply });
 
   } catch (error) {
-    console.error("Chat server error:", error.message);
+    console.error("Server error:", error.message);
 
     return res.status(500).json({
       error: "SERVER_ERROR",
