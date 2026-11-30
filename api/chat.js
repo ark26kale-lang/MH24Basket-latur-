@@ -3,7 +3,7 @@ export default async function handler(req, res) {
 
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "Only POST requests allowed"
+      error: "POST method required"
     });
   }
 
@@ -11,42 +11,37 @@ export default async function handler(req, res) {
 
   if (!apiKey) {
     return res.status(500).json({
-      error: "AI configuration missing"
+      error: "API_KEY_MISSING"
     });
   }
 
   try {
     const { message, history = [] } = req.body || {};
 
-    if (
-      typeof message !== "string" ||
-      !message.trim() ||
-      message.length > 2000
-    ) {
+    if (!message || typeof message !== "string") {
       return res.status(400).json({
-        error: "Invalid message"
+        error: "MESSAGE_REQUIRED"
       });
     }
 
     const safeHistory = Array.isArray(history)
       ? history.slice(-8).filter(item =>
           ["user", "model"].includes(item.role) &&
-          typeof item.text === "string" &&
-          item.text.length <= 2000
+          typeof item.text === "string"
         )
       : [];
 
     const contents = safeHistory.map(item => ({
       role: item.role,
-      parts: [{ text: item.text }]
+      parts: [{ text: item.text.slice(0, 2000) }]
     }));
 
     contents.push({
       role: "user",
-      parts: [{ text: message.trim() }]
+      parts: [{ text: message.trim().slice(0, 2000) }]
     });
 
-    const response = await fetch(
+    const googleResponse = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
@@ -57,48 +52,47 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text: `You are MH24 Smart Buddy, a friendly shopping assistant for MH24 Basket.
-
-Reply in the same language as the customer: Marathi, Hindi or English.
-
-Be polite, helpful and concise.
-Help customers understand grocery shopping and memberships.
-Never invent product prices, stock, offers, delivery status or order details.
-If you do not have verified information, say so.
-Never claim an order has been placed.
-Do not ask customers for passwords, OTPs or payment secrets.`
+              text: "You are MH24 Smart Buddy, a helpful Marathi and English assistant for MH24 Basket grocery delivery customers. Give short, friendly and useful answers. Do not claim to place orders or access customer accounts."
             }]
           },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 500
-          }
+          contents
         })
       }
     );
 
-    const data = await response.json();
+    const data = await googleResponse.json();
 
-    if (!response.ok) {
+    if (!googleResponse.ok) {
+      console.error("Gemini API error:", googleResponse.status, data.error?.message);
+
       return res.status(502).json({
-        error: "AI service temporarily unavailable"
+        error: "GEMINI_API_ERROR",
+        status: googleResponse.status,
+        details: data.error?.message || "Unknown Gemini API error"
       });
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!reply) {
+      return res.status(502).json({
+        error: "EMPTY_AI_RESPONSE"
+      });
+    }
 
     return res.status(200).json({
-      reply: answer || "कृपया पुन्हा प्रयत्न करा."
+      reply
     });
 
   } catch (error) {
+    console.error("Chat server error:", error.message);
+
     return res.status(500).json({
-      error: "Something went wrong"
+      error: "SERVER_ERROR",
+      details: error.message
     });
   }
 }
