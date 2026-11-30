@@ -4847,6 +4847,81 @@ if ('serviceWorker' in navigator) {
     }
   });
 })();
+<script>
+// ==================== AI CHAT LOGIC ====================
+document.addEventListener("DOMContentLoaded", function() {
+  var launcher = document.getElementById("mh24BuddyLauncher");
+  var panel = document.getElementById("mh24BuddyPanel");
+  var closeBtn = document.getElementById("mh24BuddyClose");
+  var form = document.getElementById("mh24BuddyForm");
+  var input = document.getElementById("mh24BuddyInput");
+  var sendBtn = document.getElementById("mh24BuddySend");
+  var messagesDiv = document.getElementById("mh24BuddyMessages");
+  
+  var chatHistory = [];
+
+  if (launcher && panel) {
+    launcher.addEventListener("click", function() {
+      panel.classList.toggle("mh24-open");
+    });
+  }
+  if (closeBtn && panel) {
+    closeBtn.addEventListener("click", function() {
+      panel.classList.remove("mh24-open");
+    });
+  }
+
+  function appendMessage(sender, text) {
+    if (!messagesDiv) return;
+    var msgDiv = document.createElement("div");
+    msgDiv.className = "mh24-buddy-msg " + sender;
+    msgDiv.textContent = text;
+    messagesDiv.appendChild(msgDiv);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  if (form) {
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+
+      appendMessage("user", text);
+      input.value = "";
+      sendBtn.disabled = true;
+
+      var loadingMsg = document.createElement("div");
+      loadingMsg.className = "mh24-buddy-msg bot";
+      loadingMsg.textContent = "विचार करत आहे...";
+      messagesDiv.appendChild(loadingMsg);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      try {
+        var response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, history: chatHistory })
+        });
+
+        var data = await response.json();
+        messagesDiv.removeChild(loadingMsg);
+
+        if (response.ok && data.reply) {
+          appendMessage("bot", data.reply);
+          chatHistory.push({ role: "user", text: text });
+          chatHistory.push({ role: "model", text: data.reply });
+        } else {
+          appendMessage("bot", "Error: " + (data.error || "AI शी संपर्क होत नाही."));
+        }
+      } catch (error) {
+        if (messagesDiv.contains(loadingMsg)) messagesDiv.removeChild(loadingMsg);
+        appendMessage("bot", "नेटवर्क एरर! कृपया पुन्हा प्रयत्न करा.");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+  }
+});
 </script>
 <!-- ===== End MH24 Smart Buddy widget ===== -->
 
