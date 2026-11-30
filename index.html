@@ -4847,6 +4847,42 @@ if ('serviceWorker' in navigator) {
     }
   });
 })();
+<!-- ===== MH24 Smart Buddy Chat Widget HTML ===== -->
+<button id="mh24BuddyLauncher" aria-label="Open MH24 Smart Buddy">
+    <img src="logo.jpg" alt="MH24 Buddy">
+</button>
+
+<div id="mh24BuddyPanel">
+    <div id="mh24BuddyHeader">
+        <img src="logo.jpg" alt="Logo">
+        <div>
+            <div class="mh24-buddy-title">MH24 Smart Buddy</div>
+            <div class="mh24-buddy-sub">Your Personal Shopping Partner</div>
+        </div>
+        <button id="mh24BuddyClose" aria-label="Close">&times;</button>
+    </div>
+    
+    <div id="mh24BuddyMessages">
+        <div class="mh24-buddy-msg bot">नमस्कार! 😊 मी MH24 Smart Buddy आहे. किराणा, खरेदी किंवा Membership बद्दल काय मदत करू?</div>
+    </div>
+    
+    <div id="mh24BuddyQuick">
+        <button>प्रोडक्ट शोधा</button>
+        <button>Membership</button>
+        <button>मदत</button>
+    </div>
+    
+    <form id="mh24BuddyForm">
+        <input type="text" id="mh24BuddyInput" placeholder="तुमचा प्रश्न विचारा..." autocomplete="off">
+        <button type="submit" id="mh24BuddySend">➤</button>
+    </form>
+    
+    <div id="mh24BuddyNote">मराठी • हिंदी • English</div>
+</div>
+<!-- ===== End MH24 Smart Buddy Chat Widget HTML ===== -->
+
+<script>
+// इथे तुमचा आधीचा AI CHAT LOGIC चा कोड असेल...
 <script>
 // ==================== AI CHAT LOGIC ====================
 document.addEventListener("DOMContentLoaded", function() {
